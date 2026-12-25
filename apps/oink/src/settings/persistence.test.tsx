@@ -13,7 +13,7 @@ vi.mock('../api/client',()=>({call:mocks.call,api:{group:mocks.group,setInputTra
 beforeEach(()=>{
   vi.clearAllMocks();localStorage.clear();
   mocks.group.mockResolvedValue({members:[]});
-  mocks.state={localPreferences:{notification_level:'default',ui_language:'system',theme_mode:'system',theme_accent:{light:'#2E7BFF',dark:'#5599FF'},show_status_icon:true,confirm_quit:true,paste_as_file:true,log_level:'info',log_max_mb:1024},
+  mocks.state={localPreferences:{notification_level:'default',ui_language:'system',theme_mode:'system',theme_accent:{light:'#2E7BFF',dark:'#5599FF'},show_status_icon:true,confirm_quit:true,paste_as_file:true,network_interface:'auto',log_level:'info',log_max_mb:1024},
     input:{event_frequency:'unlimited',wake_displays_on_input:true,cursor_trail:false,accept_contacts:true,touchpad_injection_enabled:true,mac_scroll_feel:true,device_gain:1,emergency_hold_ms:5000,hotkeys:[]},
     clipboard:{text:true,rich_text:true,images:true,files:true,custom:true},audio:{settings:{keep_local_playback:true,receive_output:null,forwarding_enabled:true}}};
   mocks.call.mockResolvedValue(mocks.state.localPreferences);
