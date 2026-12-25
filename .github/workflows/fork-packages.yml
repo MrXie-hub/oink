@@ -1,0 +1,64 @@
+name: Fork package artifacts
+on:
+  push:
+    branches:
+      - package-artifacts
+permissions:
+  contents: read
+
+jobs:
+  windows-msi:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d38b36d230d1e12f
+        with:
+          toolchain: '1.99.0'
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.14.6'
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24.14.1'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Pin npm
+        shell: bash
+        run: npm install --global npm@11.11.0
+      - name: Install dependencies
+        run: npm ci
+      - name: Install policy tool
+        shell: bash
+        run: cargo install cargo-about --version 0.9.2 --locked --features cli
+      - name: Build Windows MSI
+        shell: bash
+        run: python build-support/package.py --public-version --platform windows --sequence 1 --output-root "$RUNNER_TEMP/package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oink-windows-msi
+          path: ${{ runner.temp }}/package
+
+  macos-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - uses: dtolnay/rust-toolchain@e2a55d2ffb04f378e9626c28d36b36d230d1e12f
+        with:
+          toolchain: '1.99.0'
+          targets: aarch64-apple-darwin
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: '24.14.1'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Pin npm
+        shell: bash
+        run: npm install --global npm@11.11.0
+      - name: Build unsigned macOS app
+        shell: bash
+        run: npm ci && npm run tauri --workspace apps/oink -- build --ci --no-sign --target aarch64-apple-darwin --features custom-protocol
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oink-macos-unsigned
+          path: target/aarch64-apple-darwin/release/bundle
