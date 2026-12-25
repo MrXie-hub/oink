@@ -5,6 +5,8 @@ on:
       - package-artifacts
 permissions:
   contents: read
+env:
+  PYTHONUTF8: '1'
 
 jobs:
   windows-msi:
