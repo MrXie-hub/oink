@@ -66,6 +66,9 @@ pub struct Settings {
     pub emergency_hold_ms: EmergencyHoldMs,
     /// 同步解锁其它设备: device-local, never replicated; default off.
     pub sync_unlock_others: bool,
+    /// Local IPv4 interface used for Oink's network listeners and advertised endpoints.
+    /// `auto` keeps the historical wildcard-listener behavior.
+    pub network_interface: String,
     #[serde(skip)]
     pub clipboard_enabled: bool,
     #[serde(skip)]
@@ -115,6 +118,7 @@ impl Default for Settings {
             paste_as_file: true,
             emergency_hold_ms: EmergencyHoldMs::default(),
             sync_unlock_others: false,
+            network_interface: "auto".into(),
             clipboard_enabled: true,
             screen_shared: true,
             screen_preferences: ScreenPreferences::default(),
@@ -1022,6 +1026,20 @@ mod tests {
         assert!(!reloaded.settings.paste_as_file);
         assert_eq!(stored(dir.path())["local"]["paste_as_file"], false);
         assert_eq!(reloaded.owner.encode().unwrap(), owner);
+    }
+    #[test]
+    fn network_interface_defaults_to_auto_and_persists_locally() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut config = AgentConfig::load_from(dir.path()).unwrap();
+        assert_eq!(config.settings.network_interface, "auto");
+        config
+            .update_local(&serde_json::json!({"network_interface":"Ethernet"}), |s| {
+                s.network_interface = "Ethernet".into()
+            })
+            .unwrap();
+        let reloaded = AgentConfig::load_from(dir.path()).unwrap();
+        assert_eq!(reloaded.settings.network_interface, "Ethernet");
+        assert_eq!(stored(dir.path())["local"]["network_interface"], "Ethernet");
     }
     #[test]
     fn login_confirmation_survives_restart_without_persisting_system_state() {

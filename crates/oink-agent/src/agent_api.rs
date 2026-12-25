@@ -40,6 +40,17 @@ fn command_err(message: String) -> ApiError {
     ApiError::InvalidState { message }
 }
 
+fn local_interface_kind(name: &str) -> InterfaceKind {
+    let name = name.to_ascii_lowercase();
+    if name.contains("wi-fi") || name.contains("wifi") || name.contains("wlan") || name.contains("airport") {
+        InterfaceKind::Wifi
+    } else if name.contains("ethernet") || name.contains("eth") || name.contains("lan") {
+        InterfaceKind::Ethernet
+    } else {
+        InterfaceKind::Other
+    }
+}
+
 /// 在服务进程的运行时上执行异步操作并等待结果（任意线程可调用）。
 fn block<F>(node: &Node, f: F) -> F::Output
 where
@@ -1212,14 +1223,12 @@ impl AgentApi for Node {
 
     fn network_info(&self) -> ApiResult<NetworkInfo> {
         Ok(NetworkInfo {
-            addresses: self
-                .link_config()?
-                .local_addresses()
-                .iter()
-                .map(|ip| LocalAddress {
+            addresses: oink_network::discovery::local_ipv4_with_interfaces()
+                .into_iter()
+                .map(|(interface, ip, _)| LocalAddress {
                     ip: ip.to_string(),
-                    interface: String::new(),
-                    kind: InterfaceKind::Other,
+                    kind: local_interface_kind(&interface),
+                    interface,
                 })
                 .collect(),
             port: self.links()?.local_addr().port(),

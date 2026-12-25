@@ -111,6 +111,19 @@ export function SettingsPage({ open, platform, api, capsIme, query, jump, onActi
     const applicable = (item: ItemMeta) => (item.id !== 'perm-network' || perms.network !== 'not_required')
         && (!['syncSystemArrangement', 'disableHiddenDisplays'].includes(item.id) || arrangement?.availability !== 'unsupported');
     const contactsAvailable = agentState.input?.contacts_injection_available === true;
+    const networkInterfaceOptions = (() => {
+        const options = [{ value: 'auto', label: tr('自动') }];
+        const seen = new Set<string>(['auto']);
+        for (const address of agentState.network?.addresses ?? []) {
+            if (!address.interface || seen.has(address.interface)) continue;
+            seen.add(address.interface);
+            options.push({ value: address.interface, label: `${address.interface} (${address.ip})` });
+        }
+        if (prefs.networkInterface !== 'auto' && !seen.has(prefs.networkInterface)) {
+            options.push({ value: prefs.networkInterface, label: prefs.networkInterface });
+        }
+        return options;
+    })();
     const setSync = async (enabled: boolean, label: string, hiddenDisplays = false) => {
         if (!arrangement) return;
         setSyncPending(true);
@@ -297,6 +310,11 @@ export function SettingsPage({ open, platform, api, capsIme, query, jump, onActi
                 const machineDesc = machine === 'off' ? tr('登录前可用需要管理员授权') : machine === 'other_user' ? tr('登录前可用正在使用另一位用户的身份') : undefined;
                 return { desc: api.launchStatus?.state === 'requires_approval' ? tr('需要在系统设置中批准登录项') : machineDesc, node:<span className="setp__btns">{api.launchStatus?.state === 'requires_approval' && <Button size="sm" onClick={()=>{void backend.openLaunchAtLoginSettings().catch(()=>agent.fail('unavailable'));}}>{tr('打开设置')}</Button>}{machineDesc && <Button size="sm" onClick={()=>{void api.confirmLaunchAtLogin(true).catch(()=>toast.danger({ title: tr('无法更改「{0}」', label), description: tr('不可用') }));}}>{tr('授权')}</Button>}<Switch aria-label={label} checked={prefs.launchAtLogin} onChange={toggle('launchAtLogin',label)} disabled={api.launchStatus?.state === 'unavailable'}/></span> };
             }
+            case 'networkInterface':
+                return {
+                    desc: tr('当前选择只在 Oink 重启后生效'),
+                    node: <Select size="sm" aria-label={label} value={prefs.networkInterface} options={networkInterfaceOptions} onChange={value => { set('networkInterface', value); onLog(tr('组网网卡 → {0}', value === 'auto' ? tr('自动') : value)); }}/>,
+                };
             case 'showInMenuBar':
             case 'confirmQuit':
             case 'pasteAsFile':

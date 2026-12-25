@@ -78,8 +78,11 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<Packet> {
     }
 }
 
-/// 本机所有 IPv4 地址（不含回环），以及每个地址所在网段的广播地址。
-pub fn local_ipv4() -> Vec<(Ipv4Addr, Option<Ipv4Addr>)> {
+/// 本机所有 IPv4 地址（不含回环）、网卡名，以及每个地址所在网段的广播地址。
+///
+/// The interface name is kept alongside the address so callers can bind the
+/// network stack to a user-selected adapter without guessing from the IP.
+pub fn local_ipv4_with_interfaces() -> Vec<(String, Ipv4Addr, Option<Ipv4Addr>)> {
     let Ok(list) = if_addrs::get_if_addrs() else {
         return Vec::new();
     };
@@ -95,12 +98,20 @@ pub fn local_ipv4() -> Vec<(Ipv4Addr, Option<Ipv4Addr>)> {
                 let mask = u32::from(v4.netmask);
                 (mask != 0).then(|| Ipv4Addr::from(ip | !mask))
             });
-            out.push((v4.ip, bcast));
+            out.push((i.name, v4.ip, bcast));
         }
     }
     out.sort();
     out.dedup();
     out
+}
+
+/// 本机所有 IPv4 地址（不含回环），以及每个地址所在网段的广播地址。
+pub fn local_ipv4() -> Vec<(Ipv4Addr, Option<Ipv4Addr>)> {
+    local_ipv4_with_interfaces()
+        .into_iter()
+        .map(|(_, ip, broadcast)| (ip, broadcast))
+        .collect()
 }
 
 /// 发现服务的配置。
