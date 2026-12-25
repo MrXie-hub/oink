@@ -1056,4 +1056,9 @@ export const en = {
   "正式版": "Stable",
   "测试版": "Beta",
   "频道 更新 测试 beta 正式 稳定": "channel update beta stable release",
+  "组网网卡": "Network interface",
+  "固定 Oink 使用的本机网卡，修改后需要重启 Oink": "Choose the local network interface Oink uses. Restart Oink after changing it.",
+  "网卡 网络接口 以太网 Wi-Fi 有线 无线 固定 interface ethernet wifi": "network interface Ethernet Wi-Fi wired wireless fixed adapter",
+  "当前选择只在 Oink 重启后生效": "This choice takes effect after restarting Oink",
+  "组网网卡 → {0}": "Network interface → {0}",
 } as const satisfies Record<string, Message>;

@@ -21,6 +21,24 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
         .build()
 }
 
+fn network_config_with_saved_interface() -> anyhow::Result<NetworkConfig> {
+    let mut net = NetworkConfig::default();
+    let settings = crate::config::AgentConfig::load_from(&net.data_dir)?.settings;
+    let selected = settings.network_interface.trim();
+    if selected.is_empty() || selected.eq_ignore_ascii_case("auto") {
+        return Ok(net);
+    }
+    let Some((_, ip, _)) = oink_network::discovery::local_ipv4_with_interfaces()
+        .into_iter()
+        .find(|(interface, _, _)| interface == selected)
+    else {
+        anyhow::bail!("saved Oink network interface is unavailable: {selected}");
+    };
+    net.bind_ip = ip.into();
+    tracing::info!(interface = selected, bind_ip = %ip, "using saved Oink network interface");
+    Ok(net)
+}
+
 /// A termination request during startup is a normal stop, not a startup fault.
 #[derive(Debug, thiserror::Error)]
 #[error("service startup interrupted by termination")]
@@ -112,7 +130,7 @@ impl AgentHost {
 
     /// 同 [`Self::start_platform`]，指定 IPC 的角色。
     pub fn start_platform_with(ipc: IpcMode) -> anyhow::Result<Self> {
-        let net = NetworkConfig::default();
+        let net = network_config_with_saved_interface()?;
         // 先取单实例锁，再创建任何 backend（第二个实例不能装上第二套键鼠钩子）。
         let lock = instance::acquire(&net.data_dir)?;
         Self::start_platform_locked(net, lock, ipc)

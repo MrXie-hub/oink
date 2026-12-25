@@ -58,6 +58,7 @@ export const SECTIONS: SectionMeta[] = [
                 desc: (p) => (p === 'mac' ? tr('关掉窗口后，也能从菜单栏的图标打开菜单和界面') : tr('关掉窗口后，也能从任务栏右侧的托盘图标打开菜单和界面')),
                 get keywords() { return tr('菜单栏 托盘 图标 tray'); },
             },
+            { id: 'networkInterface', get label() { return tr('组网网卡'); }, get desc() { return tr('固定 Oink 使用的本机网卡，修改后需要重启 Oink'); }, get keywords() { return tr('网卡 网络接口 以太网 Wi-Fi 有线 无线 固定 interface ethernet wifi'); } },
             { id: 'notificationLevel', get label() { return tr('通知级别'); }, get desc() { return tr('选择本机显示的通知详细程度'); } },
             { id: 'keepAwake', get label() {
                     return tr('其他设备活动时，保持屏幕常亮');

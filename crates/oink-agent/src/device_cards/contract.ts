@@ -265,6 +265,7 @@ export interface UiPreferences {
   show_status_icon: boolean;
   confirm_quit: boolean;
   paste_as_file: boolean;
+  network_interface: string; // `auto` or a local IPv4 interface name; restart Oink to apply
   log_level: "error" | "warn" | "info" | "debug" | "trace";
   log_max_mb: number; // positive u32, decimal megabytes
 }

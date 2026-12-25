@@ -37,6 +37,7 @@ export interface Prefs {
     showInMenuBar: boolean;
     confirmQuit: boolean;
     pasteAsFile: boolean;
+    networkInterface: string;
     notificationLevel: import("../api/cards").UiPreferences["notification_level"];
     escStop: boolean;
     language: string;
@@ -78,6 +79,7 @@ export const DEFAULT_PREFS: Prefs = {
     showInMenuBar: true,
     confirmQuit: true,
     pasteAsFile: true,
+    networkInterface: 'auto',
     notificationLevel: 'default',
     escStop: true,
     language: 'auto',
