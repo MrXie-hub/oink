@@ -21,7 +21,7 @@ fn runtime() -> std::io::Result<tokio::runtime::Runtime> {
         .build()
 }
 
-fn network_config_with_saved_interface() -> anyhow::Result<NetworkConfig> {
+pub(crate) fn network_config_with_saved_interface() -> anyhow::Result<NetworkConfig> {
     let mut net = NetworkConfig::default();
     let settings = crate::config::AgentConfig::load_from(&net.data_dir)?.settings;
     let selected = settings.network_interface.trim();

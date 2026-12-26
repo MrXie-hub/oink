@@ -328,7 +328,13 @@ pub(super) fn run(launch: Launch, smoke: bool) -> u8 {
             }
         }
     } else {
-        oink_network::NetworkConfig::default()
+        match crate::host::network_config_with_saved_interface() {
+            Ok(net) => net,
+            Err(error) => {
+                eprintln!("{error:#}");
+                return 1;
+            }
+        }
     };
     // Parallel helper launches can both observe an empty home. Only the
     // winner starts a host; the initiating UI handles the owner's hello.
