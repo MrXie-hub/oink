@@ -13,7 +13,10 @@ pub struct UiPreferences {
     pub show_status_icon: bool,
     pub confirm_quit: bool,
     pub paste_as_file: bool,
-    #[serde(default = "default_network_interface")]
+    #[serde(
+        default = "default_network_interface",
+        skip_serializing_if = "omit_for_pinned_sidecar"
+    )]
     pub network_interface: String,
     pub log_level: LogLevel,
     pub log_max_mb: LogMaxMb,
@@ -51,4 +54,8 @@ impl UiPreferences {
 
 fn default_network_interface() -> String {
     "auto".into()
+}
+
+fn omit_for_pinned_sidecar(_: &String) -> bool {
+    std::env::var_os("OINK_PINNED_SIDECAR").is_some()
 }

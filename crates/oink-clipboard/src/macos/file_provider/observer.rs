@@ -115,6 +115,33 @@ fn read_domains(sender: watch::Sender<Option<Status>>, generation: Arc<Mutex<u64
         *latest += 1;
         *latest
     };
+    // A network-pinned sidecar deliberately runs outside the signed app bundle.
+    // NSFileProviderManager then rejects getDomains from that process even when
+    // the original signed manager reports an enabled domain. Ask the signed
+    // manager tool instead, while keeping the native observation path unchanged
+    // for the normal bundled backend.
+    if std::env::var_os("OINK_PINNED_SIDECAR").is_some() {
+        std::thread::spawn(move || {
+            let status = super::manager(
+                &["inspect"],
+                std::time::Instant::now() + std::time::Duration::from_secs(3),
+            )
+            .and_then(|json| {
+                serde_json::from_str::<Vec<DomainStatus>>(&json)
+                    .map_err(|error| super::ClipboardError::Platform(format!("decode File Provider inspect: {error}")))
+            })
+            .map(|domains| domains.into_iter().find(|domain| domain.id == "oink-files"))
+            .map_err(|error| error.to_string());
+            let latest = generation.lock().unwrap();
+            if *latest == revision {
+                if let Err(cause) = &status {
+                    tracing::warn!(operation = "inspect_domains", %cause, "File Provider observation failed");
+                }
+                sender.send_replace(Some(status));
+            }
+        });
+        return;
+    }
     let Some(class) = AnyClass::get(c"NSFileProviderManager") else {
         tracing::warn!(
             operation = "get_domains",

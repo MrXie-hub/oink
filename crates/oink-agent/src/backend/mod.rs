@@ -241,12 +241,19 @@ fn deliver_ui(event: ApiEvent) -> anyhow::Result<()> {
         node().map_err(std::io::Error::other)?.emit(event);
         return Ok(());
     }
-    let exe = std::env::current_exe()?;
-    let contents = exe
-        .parent()
-        .and_then(std::path::Path::parent)
-        .ok_or_else(|| std::io::Error::other("application Contents unavailable"))?;
-    let helper = contents.join("Helpers/Oink.app");
+    let helper = if let Some(app) = std::env::var_os("OINK_PINNED_APP") {
+        // A network-pinned sidecar is deliberately outside the signed bundle.
+        // Keep UI activation on the original app so its LaunchServices identity
+        // and File Provider registration remain unchanged.
+        std::path::PathBuf::from(app).join("Contents/Helpers/Oink.app")
+    } else {
+        let exe = std::env::current_exe()?;
+        let contents = exe
+            .parent()
+            .and_then(std::path::Path::parent)
+            .ok_or_else(|| std::io::Error::other("application Contents unavailable"))?;
+        contents.join("Helpers/Oink.app")
+    };
     if running {
         if opens_window(&event) {
             // A resident helper needs a LaunchServices activation request as

@@ -199,8 +199,9 @@ pub(crate) fn prepare(data: &Path) -> anyhow::Result<Option<Worker>> {
     let installed = Path::new("/Applications/Oink.app/Contents/MacOS");
     // Isolated instances and bare development executables never manipulate the
     // installed provider's namespace. The registered manager is required by macOS.
+    let pinned_sidecar = std::env::var_os("OINK_PINNED_SIDECAR").is_some();
     if data != oink_foundation::paths::StoragePaths::macos(&std::path::PathBuf::from(home)).data
-        || std::env::current_exe()?.parent() != Some(installed)
+        || (!pinned_sidecar && std::env::current_exe()?.parent() != Some(installed))
     {
         return Ok(None);
     }
